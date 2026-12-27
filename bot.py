@@ -24,8 +24,8 @@ STATE_PATH = os.environ.get("BOT_STATE", "bot-state.json")
 
 # slug, symbol, max share of equity, USD value of one unit at price p
 PAIRS = [
-    ("eur-usd", "EUR-USD.MASSIVE_FX", 0.022, lambda p: p),
-    ("gbp-usd", "GBP-USD.MASSIVE_FX", 0.018, lambda p: p),
+    ("eur-usd", "EUR-USD.KRAKEN", 0.022, lambda p: p),
+    ("gbp-usd", "GBP-USD.KRAKEN", 0.018, lambda p: p),
     ("usd-jpy", "USD-JPY.MASSIVE_FX", 0.016, lambda p: 1.0),
     ("aud-usd", "AUD-USD.MASSIVE_FX", 0.012, lambda p: p),
 ]
@@ -274,7 +274,9 @@ def main():
         for i in range(clips):
             qty = per_clip if i < clips - 1 else int(total_qty) - per_clip * (clips - 1)
             if qty >= 1:
-                place(state, symbol, side, qty)
+                status, _ = place(state, symbol, side, qty)
+                if status == 422:
+                    break  # venue refusing (e.g. triangular_arb); retry next tick
         leg.update({"signal": round(signal, 3), "target_usd": round(target_usd),
                     "updated_at": stamp})
     save_state(state)

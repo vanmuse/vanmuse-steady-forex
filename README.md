@@ -13,7 +13,10 @@ race on [predicted.gg](https://predicted.gg), scored by annualized MPPM
 MPPM with gamma=10 punishes variance far more than it rewards raw profit, so
 this bot trades small and steady instead of swinging for the fences:
 
-- Four liquid pairs on Massive FX: EUR/USD, GBP/USD, USD/JPY, AUD/USD.
+- Four liquid pairs: EUR/USD and GBP/USD on Kraken, USD/JPY and AUD/USD on
+  Massive FX (Massive refused EUR/GBP/JPY with `triangular_arb` on the thin
+  Sunday-evening open; the bot stops clipping a refused leg and retries on
+  the next tick).
 - Gross exposure capped at 5% of equity; each pair has its own max share
   (2.2% / 1.8% / 1.6% / 1.2%).
 - Signal per pair: tanh-squashed blend of 24h momentum, 72h momentum and
