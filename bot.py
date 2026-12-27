@@ -163,9 +163,16 @@ def place(state, symbol, side, qty):
     save_state(state)  # persist the counter before the order can land
     status, resp = call("POST", "/v1/orders", body)
     order = resp.get("order", {})
+    details = resp.get("details", {})
     print(f"order {cid} {side} {int(qty)} {symbol} -> {status} "
           f"{order.get('status', resp.get('code', ''))} "
-          f"filled={order.get('filled_qty', '-')}")
+          f"filled={order.get('filled_qty', '-')} {details or ''}")
+    # Thin Sunday-evening FX hits the per-minute volume cap: take what the
+    # venue allows now, the next tick tops the leg up.
+    if status == 422 and details.get("reason") == "volume_cap":
+        max_qty = int(float(details.get("max_qty", 0)))
+        if max_qty >= 1:
+            return place(state, symbol, side, max_qty)
     return status, order
 
 
@@ -247,7 +254,9 @@ def main():
         fresh = held_qty == 0
         flip = held_usd != 0 and (target_usd > 0) != (held_usd > 0)
         drift = abs(delta_usd) > max(0.45 * abs(target_usd), 0.002 * equity)
-        if not (fresh or flip or drift):
+        topup = (not flip and abs(held_usd) < 0.8 * abs(target_usd)
+                 and abs(delta_usd) > 0.001 * equity)
+        if not (fresh or flip or drift or topup):
             print(f"{symbol} hold signal={signal:+.2f} "
                   f"target=${target_usd:.0f} held=${held_usd:.0f}")
             continue
